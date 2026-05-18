@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Orders</title>
+    <style>
+        body { font-family: Arial; margin: 0; background: #f5f6fa; }
+        .header { background: #2C3E50; color: white; padding: 15px 30px; display: flex; justify-content: space-between; }
+        .logout-btn { background: #e74c3c; color: white; padding: 8px 20px; text-decoration: none; border-radius: 5px; }
+        .nav { background: white; padding: 15px 30px; }
+        .nav a { color: #333; text-decoration: none; padding: 10px 20px; }
+        .container { padding: 30px; }
+        table { width: 100%; background: white; border-radius: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #34495e; color: white; }
+        .status-pending { color: #f39c12; font-weight: bold; }
+        .status-completed { color: #27ae60; font-weight: bold; }
+        .status-cancelled { color: #e74c3c; font-weight: bold; }
+        .btn-complete { background: #27ae60; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+        .btn-cancel { background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📋 All Orders</h1>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+    <div class="nav">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/menu">Menu</a>
+        <a href="/new-order">New Order</a>
+        <a href="/orders">Orders</a>
+        <a href="/reports">Reports</a>
+        <a href="/users">Users</a>
+    </div>
+    <div class="container">
+        <table>
+            <thead><tr><th>ID</th><th>Table</th><th>Status</th><th>Total</th><th>Date</th><th>Staff</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>#{{ order.order_id }}</td>
+                    <td>Table {{ order.table_number }}</td>
+                    <td class="status-{{ order.status }}">{{ order.status }}</td>
+                    <td>${{ "%.2f"|format(order.total_amount or 0) }}</td>
+                    <td>{{ order.order_date.strftime('%Y-%m-%d %H:%M') if order.order_date else '' }}</td>
+                    <td>{{ order.username or '' }}</td>
+                    <td>
+                        {% if order.status == 'pending' %}
+                        <button class="btn-complete" onclick="completeOrder({{ order.order_id }})">Complete</button>
+                        <button class="btn-cancel" onclick="cancelOrder({{ order.order_id }})">Cancel</button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <script>
+        async function completeOrder(id) {
+            if (confirm('Complete this order?')) {
+                const response = await fetch(`/api/order/complete/${id}`, { method: 'POST' });
+                if (response.ok) location.reload();
+                else alert('Error');
+            }
+        }
+        async function cancelOrder(id) {
+            if (confirm('Cancel this order?')) {
+                const response = await fetch(`/api/order/cancel/${id}`, { method: 'POST' });
+                if (response.ok) location.reload();
+                else alert('Error');
+            }
+        }
+    </script>
+</body>
+</html>

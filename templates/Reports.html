@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reports</title>
+    <style>
+        body { font-family: Arial; margin: 0; background: #f5f6fa; }
+        .header { background: #2C3E50; color: white; padding: 15px 30px; display: flex; justify-content: space-between; }
+        .logout-btn { background: #e74c3c; color: white; padding: 8px 20px; text-decoration: none; border-radius: 5px; }
+        .nav { background: white; padding: 15px 30px; }
+        .nav a { color: #333; text-decoration: none; padding: 10px 20px; }
+        .container { padding: 30px; }
+        .card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 30px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .stat-box { background: #ecf0f1; padding: 15px; border-radius: 8px; text-align: center; }
+        .stat-box .number { font-size: 28px; font-weight: bold; color: #2C3E50; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #34495e; color: white; }
+        h2 { color: #2C3E50; margin-bottom: 15px; }
+        .no-data { text-align: center; padding: 40px; color: #7f8c8d; }
+        .btn-create { background: #27ae60; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Sales Reports</h1>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+    <div class="nav">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/menu">Menu</a>
+        <a href="/new-order">New Order</a>
+        <a href="/orders">Orders</a>
+        <a href="/reports">Reports</a>
+        <a href="/users">Users</a>
+    </div>
+    <div class="container">
+        {% if today.order_count == 0 or today.order_count is none %}
+        <div class="card" style="text-align: center;">
+            <h2>📊 No Data Yet</h2>
+            <p>Start by creating some orders to see sales reports!</p>
+            <a href="/new-order" class="btn-create">➕ Create Your First Order</a>
+        </div>
+        {% else %}
+        <div class="card">
+            <h2>📅 Today's Summary</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="number">{{ today.order_count }}</div>
+                    <div>Orders</div>
+                </div>
+                <div class="stat-box">
+                    <div class="number">${{ "%.2f"|format(today.total_sales) }}</div>
+                    <div>Total Sales</div>
+                </div>
+                <div class="stat-box">
+                    <div class="number">${{ "%.2f"|format(today.avg_order) }}</div>
+                    <div>Average Order</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>📈 Last 7 Days</h2>
+            <table>
+                <thead><tr><th>Date</th><th>Orders</th><th>Sales</th></tr></thead>
+                <tbody>
+                    {% for day in weekly %}
+                    <tr>
+                        <td>{{ day.date }}</td>
+                        <td>{{ day.orders }}</td>
+                        <td>${{ "%.2f"|format(day.sales) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="card">
+            <h2>🔥 Popular Items</h2>
+            <table>
+                <thead><tr><th>Item</th><th>Category</th><th>Quantity Sold</th><th>Revenue</th></tr></thead>
+                <tbody>
+                    {% for item in popular %}
+                    <tr>
+                        <td>{{ item.item_name }}</td>
+                        <td>{{ item.category }}</td>
+                        <td>{{ item.total_sold }}</td>
+                        <td>${{ "%.2f"|format(item.revenue) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

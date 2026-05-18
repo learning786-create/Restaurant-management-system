@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f5f6fa; }
+        .header { background: #2C3E50; color: white; padding: 15px 30px; display: flex; justify-content: space-between; }
+        .logout-btn { background: #e74c3c; color: white; padding: 8px 20px; text-decoration: none; border-radius: 5px; }
+        .nav { background: white; padding: 15px 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .nav a { color: #333; text-decoration: none; padding: 10px 20px; margin-right: 10px; border-radius: 5px; }
+        .nav a:hover { background: #ecf0f1; }
+        .container { padding: 30px; }
+        .welcome-card { background: white; padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 30px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; text-align: center; cursor: pointer; }
+        .stat-card .value { font-size: 32px; font-weight: bold; color: #2C3E50; }
+        table { width: 100%; background: white; border-radius: 10px; margin-top: 30px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #34495e; color: white; }
+        .status-pending { color: #f39c12; }
+        .status-completed { color: #27ae60; }
+        .status-cancelled { color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🍽️ Restaurant Management System</h1>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+    <div class="nav">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/menu">Menu</a>
+        <a href="/new-order">New Order</a>
+        <a href="/orders">Orders</a>
+        <a href="/reports">Reports</a>
+        {% if role == 'admin' %}<a href="/users">Users</a>{% endif %}
+    </div>
+    <div class="container">
+        <div class="welcome-card">
+            <h2>Welcome, {{ username }}! ({{ role }}) 👋</h2>
+            <p>Your restaurant management system is ready to use.</p>
+        </div>
+        <div class="stats">
+            <div class="stat-card" onclick="location.href='/menu'">
+                <div class="value">{{ menu_count }}</div>
+                <h3>🍕 Menu Items</h3>
+            </div>
+            <div class="stat-card" onclick="location.href='/reports'">
+                <div class="value">${{ "%.2f"|format(today_sales.total or 0) }}</div>
+                <h3>💰 Today's Sales</h3>
+            </div>
+            <div class="stat-card" onclick="location.href='/orders'">
+                <div class="value">{{ active_orders }}</div>
+                <h3>📋 Active Orders</h3>
+            </div>
+            <div class="stat-card">
+                <div class="value">{{ completed_today }}</div>
+                <h3>✅ Completed Today</h3>
+            </div>
+        </div>
+        
+        <h2>📋 Recent Orders</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Table</th><th>Status</th><th>Total</th><th>Date</th><th>Staff</th></tr></thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td>#{{ order.order_id }}</td>
+                    <td>Table {{ order.table_number }}</td>
+                    <td class="status-{{ order.status }}">{{ order.status }}</td>
+                    <td>${{ "%.2f"|format(order.total_amount or 0) }}</td>
+                    <td>{{ order.order_date.strftime('%Y-%m-%d %H:%M') if order.order_date else '' }}</td>
+                    <td>{{ order.username or '' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

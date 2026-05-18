@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>New Order</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f5f6fa; }
+        .header { background: #2C3E50; color: white; padding: 15px 30px; display: flex; justify-content: space-between; }
+        .logout-btn { background: #e74c3c; color: white; padding: 8px 20px; text-decoration: none; border-radius: 5px; }
+        .nav { background: white; padding: 15px 30px; }
+        .nav a { color: #333; text-decoration: none; padding: 10px 20px; }
+        .container { display: flex; padding: 30px; gap: 30px; }
+        .menu-section { flex: 1; background: white; border-radius: 10px; padding: 20px; }
+        .order-section { flex: 1; background: white; border-radius: 10px; padding: 20px; }
+        .menu-item { padding: 10px; margin: 5px 0; background: #f8f9fa; border-radius: 5px; cursor: pointer; display: flex; justify-content: space-between; }
+        .menu-item:hover { background: #e8e9ea; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        .btn-complete { background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; width: 100%; margin-top: 20px; }
+        .table-input { width: 80px; padding: 5px; margin: 10px 0; }
+        .total { font-size: 20px; font-weight: bold; text-align: right; margin-top: 20px; }
+        .btn-remove { background: #e74c3c; color: white; border: none; padding: 3px 8px; border-radius: 3px; cursor: pointer; }
+        h2 { color: #2C3E50; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🍽️ New Order</h1>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+    <div class="nav">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/menu">Menu</a>
+        <a href="/new-order">New Order</a>
+        <a href="/orders">Orders</a>
+        <a href="/reports">Reports</a>
+    </div>
+    <div class="container">
+        <div class="menu-section">
+            <h2>📋 Menu</h2>
+            <div id="menuList">
+                {% for item in menu_items %}
+                <div class="menu-item" onclick="addToCart({{ item.item_id }}, '{{ item.item_name }}', {{ item.price }})">
+                    <span><strong>{{ item.item_name }}</strong> - {{ item.category }}</span>
+                    <span>${{ "%.2f"|format(item.price) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="order-section">
+            <h2>🛒 Current Order</h2>
+            <label>Table Number:</label>
+            <input type="number" id="tableNumber" class="table-input" value="1" min="1">
+            <table>
+                <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
+                <tbody id="cartBody"></tbody>
+            </table>
+            <div class="total">Total: $<span id="totalAmount">0.00</span></div>
+            <button class="btn-complete" onclick="completeOrder()">✅ Complete Order</button>
+        </div>
+    </div>
+    <script>
+        let cart = [];
+        
+        function addToCart(id, name, price) {
+            const existing = cart.find(item => item.id === id);
+            if (existing) existing.quantity++;
+            else cart.push({ id, name, price, quantity: 1 });
+            updateCartDisplay();
+        }
+        
+        function updateQuantity(id, change) {
+            const item = cart.find(item => item.id === id);
+            if (item) {
+                item.quantity += change;
+                if (item.quantity <= 0) cart = cart.filter(item => item.id !== id);
+                updateCartDisplay();
+            }
+        }
+        
+        function updateCartDisplay() {
+            const tbody = document.getElementById('cartBody');
+            tbody.innerHTML = '';
+            let total = 0;
+            cart.forEach(item => {
+                const subtotal = item.price * item.quantity;
+                total += subtotal;
+                const row = tbody.insertRow();
+                row.insertCell(0).textContent = item.name;
+                row.insertCell(1).innerHTML = `<button onclick="updateQuantity(${item.id}, -1)">-</button> ${item.quantity} <button onclick="updateQuantity(${item.id}, 1)">+</button>`;
+                row.insertCell(2).textContent = `$${item.price.toFixed(2)}`;
+                row.insertCell(3).textContent = `$${subtotal.toFixed(2)}`;
+                row.insertCell(4).innerHTML = `<button class="btn-remove" onclick="updateQuantity(${item.id}, -${item.quantity})">X</button>`;
+            });
+            document.getElementById('totalAmount').textContent = total.toFixed(2);
+        }
+        
+        async function completeOrder() {
+            if (cart.length === 0) { alert('Please add items'); return; }
+            const response = await fetch('/api/order/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ table_number: parseInt(document.getElementById('tableNumber').value), items: cart.map(item => ({ item_id: item.id, quantity: item.quantity })) })
+            });
+            const result = await response.json();
+            if (result.success) {
+                alert(`Order #${result.order_id} created! Total: $${result.total.toFixed(2)}`);
+                cart = [];
+                updateCartDisplay();
+            } else alert('Error creating order');
+        }
+    </script>
+</body>
+</html>
